@@ -1,0 +1,114 @@
+name: Telcogaurd ml artifact pipeline
+on: 
+  push:
+  workflow_dispatch:
+permissions:
+    contents: read
+env:
+   PROJECT_NAME: "TelcoGuard"
+   MODEL_NAME: "RandomForest"
+   ACCURACY_THRESHOLD: "0.80"
+jobs:
+    validation:
+        runs-on: ubuntu-latest
+        steps:
+          - name: checkoutrepository
+            uses: actions/checkout@v5
+          - name: setup python
+            uses: actions/setup-python@v4
+            with:
+              python-version: "3.12"
+          - name: install requirements
+            run: python -m pip install -r requirements.txt
+          - name: execute
+            run: python src/validate.py
+          - name: list generated dataset
+            run: ls -la data/
+          - name: upload dataset
+            uses: actions/upload-artifact@v4
+            with:
+                name: validate-dataset
+                path: data/validated_data.csv
+                if-no-files-found: error
+    training:
+        needs: validation
+        runs-on: ubuntu-latest
+        steps:
+          - name: checkout repository
+            uses: actions/checkout@v5
+          - name: setup python
+            uses: actions/setup-python@v4
+            with:
+              python-version: "3.12"
+          - name: install requirement
+            run: python -m pip install -r requirements.txt
+          - name: download file
+            uses: actions/download-artifact@v4
+            with:
+              name: validate-dataset
+              path: data/
+          - name: list downloaded dataset
+            run: ls -la data/
+          - name: Train model
+            run: python src/train.py
+          - name: upload training artifacts
+            uses: actions/upload-artifact@v4
+            with:
+                name: trained-model
+                path: models/
+                if-no-files-found: error
+    evaluation:
+        needs: training
+        runs-on: ubuntu-latest
+        steps: 
+          - name: checkout repository
+            uses: actions/checkout@v5
+          - name: setup python
+            uses: actions/setup-python@v4
+            with:
+              python-version: "3.12"
+          - name: install requirement
+            run: python -m pip install -r requirements.txt
+          - name: download file
+            uses: actions/download-artifact@v4
+            with:
+                name: trained-model
+                path: models/
+          - name: upload evaluation report
+            uses: actions/upload-artifact@v4
+            with:
+                name: evaluation-report
+                path: reports/metrics.json
+                if-no-files-found: error
+    deployment:
+        needs: evaluation
+        runs-on: ubuntu-latest
+        steps:
+          - name: checkout repository
+            uses: actions/checkout@v5
+          - name: setup python
+            uses: actions/setup-python@v4
+            with:
+              python-version: "3.12"
+          - name: install requirement
+            run: python -m pip install -r requirements.txt
+          - name: download file
+            uses: actions/download-artifact@v4
+            with:
+                name: trained-model
+                path: models/
+          - name: download evaluation report
+            uses: actions/download-artifact@v4
+            with: 
+              name: evaluation-report
+              path: reports/
+          - name: list downloaded files
+            run: ls -la data/
+          - name: Execute
+            run: python src/deploy.py
+
+
+
+          
+
+

@@ -74,6 +74,12 @@ jobs:
             with:
                 name: trained-model
                 path: models/
+          - name: List Downloaded Model Files
+            run: ls -la models/
+
+          - name: Evaluate Model
+            run: python src/evaluate.py
+
           - name: upload evaluation report
             uses: actions/upload-artifact@v4
             with:
@@ -103,7 +109,9 @@ jobs:
               name: evaluation-report
               path: reports/
           - name: list downloaded files
-            run: ls -la data/
+            run: |
+              ls -la models/
+              ls -la reports/
           - name: Execute
             run: python src/deploy.py
 
